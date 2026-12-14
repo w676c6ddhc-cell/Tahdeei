@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1020">
+<title>تحدّي — أنت وخويك</title>
+<style>
+:root{--bg:#0b1020;--panel:#151f35;--panel2:#202d49;--line:#30405f;--text:#f5f7ff;--muted:#a9b6d0;--green:#64e6b2;--blue:#82adff;--gold:#ffd166;--red:#ff7185}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#1a2b4d 0,#0b1020 60%);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+header{text-align:center;padding:30px 16px 18px}.tag{color:var(--green);font-weight:800;letter-spacing:2px;font-size:.8rem}h1{font-size:clamp(2.4rem,8vw,4rem);margin:5px 0}header p{color:var(--muted);margin:0}
+main{width:min(760px,calc(100% - 28px));margin:0 auto 50px}.panel{background:rgba(21,31,53,.94);border:1px solid var(--line);border-radius:22px;padding:20px;margin:14px 0;box-shadow:0 14px 40px #0003}
+h2{font-size:1.2rem;margin:0 0 14px}.muted{color:var(--muted)}.small{font-size:.86rem}.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:130px}
+input{width:100%;background:#0d1629;color:var(--text);border:1px solid var(--line);border-radius:13px;padding:14px;font:inherit;outline:none}input:focus{border-color:var(--blue)}
+button{border:0;border-radius:13px;padding:13px 16px;font:inherit;font-weight:800;cursor:pointer;background:var(--green);color:#07150f;transition:.15s}button:hover{filter:brightness(1.08);transform:translateY(-1px)}button:disabled{opacity:.4;cursor:not-allowed;transform:none}.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}.blue{background:var(--blue);color:#081326}.danger{background:#482435;color:#ffdce2;border:1px solid #754054}
+.hidden{display:none!important}.status{padding:12px 14px;border-radius:13px;background:#0d1629;color:var(--muted);margin-top:12px}.status.good{color:var(--green)}.status.bad{color:#ff9cab}
+.players{display:grid;grid-template-columns:1fr 1fr;gap:10px}.player{background:#0d1629;border:1px solid var(--line);border-radius:16px;padding:15px;text-align:center}.player .name{font-weight:900;font-size:1.1rem}.score{font-size:2rem;color:var(--gold);font-weight:900}.you{color:var(--green)}.friend{color:var(--blue)}
+.gamegrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.gamecard{background:#0d1629;border:1px solid var(--line);border-radius:16px;padding:16px;text-align:right;color:var(--text)}.gamecard strong{display:block;font-size:1.05rem}.gamecard span{font-size:.85rem;color:var(--muted)}
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:330px;margin:18px auto}.cell{aspect-ratio:1;background:#0d1629;border:1px solid var(--line);border-radius:16px;color:var(--text);font-size:2.5rem;font-weight:900}.cell.x{color:var(--green)}.cell.o{color:var(--blue)}
+.choices{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:18px 0}.choice{font-size:2rem;min-width:85px;background:#0d1629;color:white;border:1px solid var(--line)}
+.center{text-align:center}.big{font-size:1.35rem;font-weight:900}.roomcode{font-size:1.8rem;letter-spacing:5px;color:var(--gold);font-weight:950}
+footer{text-align:center;color:#7786a4;padding:10px 20px 30px;font-size:.8rem}
+@media(max-width:430px){.panel{padding:16px}.gamegrid{grid-template-columns:1fr}.players{gap:7px}.player{padding:12px}}
+</style>
+</head>
+<body>
+<header><div class="tag">غرفة خاصة لك ولخويك</div><h1>تحدّي</h1><p>كل واحد بجواله… والفوز للأفضل 🏆</p></header>
+<main>
+<section id="setup" class="panel">
+<h2>ابدأ التحدّي</h2>
+<p class="muted small">أنشئ غرفة وأرسل الرمز لخويك، أو أدخل رمز غرفته.</p>
+<div class="row"><input id="myName" maxlength="16" placeholder="اسمك داخل اللعبة"><button id="createBtn">إنشاء غرفة</button></div>
+<div style="height:12px"></div>
+<div class="row"><input id="roomInput" maxlength="6" placeholder="رمز الغرفة" style="text-transform:uppercase"><button id="joinBtn" class="blue">دخول الغرفة</button></div>
+<div id="setupStatus" class="status">يلزم إعداد Firebase مرة واحدة قبل اللعب عن بُعد.</div>
+</section>
+
+<section id="lobby" class="hidden">
+<div class="panel center">
+<div class="muted small">رمز غرفتك — أرسله لخويك</div><div id="roomCode" class="roomcode">------</div>
+<button id="copyBtn" class="secondary">نسخ الرمز</button>
+<div id="roomStatus" class="status">بانتظار اللاعب الثاني…</div>
+</div>
+<div class="panel">
+<h2>المتنافسون</h2><div class="players">
+<div class="player"><div class="name you" id="p1name">أنت</div><div class="small muted">اللاعب الأول</div><div class="score" id="p1score">0</div></div>
+<div class="player"><div class="name friend" id="p2name">خويك</div><div class="small muted">اللاعب الثاني</div><div class="score" id="p2score">0</div></div>
+</div>
+</div>
+<div class="panel">
+<h2>اختروا لعبة</h2><div class="gamegrid">
+<button class="gamecard" data-game="ttt"><strong>❎ إكس أو</strong><span>تحدّي ذكاء — دور بدور</span></button>
+<button class="gamecard" data-game="rps"><strong>✊ حجر ورقة مقص</strong><span>اختاروا بسرّية وشوفوا النتيجة</span></button>
+</div>
+<div id="gameArea" class="hidden" style="margin-top:18px">
+<div class="status center" id="gameStatus">اختر لعبة للبدء</div>
+<div id="tttArea" class="hidden center"><div class="board" id="board"></div><button id="resetTtt" class="secondary">جولة جديدة</button></div>
+<div id="rpsArea" class="hidden center"><div class="big" id="rpsStatus">اختر حركتك</div><div class="choices">
+<button class="choice" data-choice="rock" aria-label="حجر">✊</button>
+<button class="choice" data-choice="paper" aria-label="ورقة">✋</button>
+<button class="choice" data-choice="scissors" aria-label="مقص">✌️</button>
+</div><button id="resetRps" class="secondary">جولة جديدة</button></div>
+</div>
+</div>
+<div class="center"><button id="leaveBtn" class="danger">مغادرة الغرفة</button></div>
+</section>
+</main>
+<footer>تحدّي — نسخة تجريبية خاصة. لا تشارك رمز الغرفة إلا مع خويك.</footer>
+
+<!-- اتصال مباشر بين الجهازين عبر PeerJS؛ لا يحتاج إعداد Firebase -->
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+let peer=null, conn=null, roomId=null, mySlot=null, roomData=null, isHost=false;
+const $=id=>document.getElementById(id);
+const show=(id,on=true)=>$(id).classList.toggle('hidden',!on);
+const setStatus=(id,msg,kind='')=>{$(id).textContent=msg;$(id).className='status '+kind};
+const cleanName=s=>(s||'لاعب').trim().slice(0,16)||'لاعب';
+const myName=()=>cleanName($('myName').value);
+const freshRoom=(hostName)=>({players:{one:{name:hostName,score:0},two:null},game:null});
+function makePeer(){
+  return new Promise((resolve,reject)=>{
+    peer=new Peer(undefined,{debug:1});
+    peer.on('open',id=>resolve(id));
+    peer.on('error',e=>reject(new Error('تعذر إنشاء الاتصال: '+e.type)));
+  });
+}
+function bindConnection(c){
+  conn=c;
+  conn.on('open',()=>{
+    if(isHost){setStatus('roomStatus','أرسل الرمز لخويك. الاتصال جاهز.','good');sendState();}
+    else {setStatus('roomStatus','تم الاتصال بالغرفة!','good');}
+  });
+  conn.on('data',msg=>{
+    if(isHost){
+      if(msg.type==='action')handleAction(msg.action);
+    }else if(msg.type==='state'){
+      roomData=msg.state;renderRoom();
+    }else if(msg.type==='error'){
+      setStatus('roomStatus',msg.message,'bad');
+    }
+  });
+  conn.on('close',()=>setStatus('roomStatus','انقطع اتصال خويك. حاولوا الدخول من جديد.','bad'));
+  conn.on('error',()=>setStatus('roomStatus','حدث خطأ في الاتصال.','bad'));
+}
+function sendState(){
+  if(!isHost||!conn||!conn.open)return;
+  conn.send({type:'state',state:roomData});
+  renderRoom();
+}
+function enterLobby(code,slot){
+  roomId=code;mySlot=slot;show('setup',false);show('lobby',true);
+  $('roomCode').textContent=code;
+  renderRoom();
+}
+async function createRoom(){
+  try{
+    isHost=true;
+    const id=await makePeer();
+    roomData=freshRoom(myName());
+    enterLobby(id,'one');
+    peer.on('connection',c=>{
+      if(conn&&conn.open){c.on('open',()=>c.send({type:'error',message:'الغرفة مكتملة.'}));c.close();return;}
+      bindConnection(c);
+    });
+    setStatus('roomStatus','غرفتك جاهزة. أرسل الرمز لخويك ليدخل.','good');
+  }catch(e){setStatus('setupStatus',e.message,'bad');}
+}
+async function joinRoom(){
+  try{
+    isHost=false;
+    const id=$('roomInput').value.trim();
+    if(!id)throw new Error('اكتب رمز الغرفة أولاً.');
+    await makePeer();
+    const c=peer.connect(id,{reliable:true});
+    bindConnection(c);
+    enterLobby(id,'two');
+    setStatus('roomStatus','جاري الاتصال بصاحب الغرفة…');
+    c.on('open',()=>c.send({type:'action',action:{kind:'join',name:myName()}}));
+  }catch(e){setStatus('setupStatus',e.message,'bad');}
+}
+function renderRoom(){
+  if(!roomData)return;
+  const p=roomData.players||{};
+  $('p1name').textContent=p.one?.name||'اللاعب الأول';
+  $('p2name').textContent=p.two?.name||'بانتظار اللاعب الثاني';
+  $('p1score').textContent=p.one?.score||0;
+  $('p2score').textContent=p.two?.score||0;
+  const ready=!!p.two;
+  setStatus('roomStatus',ready?'اللاعبان متصلان! اختاروا لعبة.':'بانتظار اللاعب الثاني…',ready?'good':'');
+  if(roomData.game)renderGame(roomData.game);else show('gameArea',false);
+}
+function act(action){
+  if(isHost)handleAction(action);
+  else if(conn&&conn.open)conn.send({type:'action',action});
+  else setStatus('roomStatus','الاتصال غير جاهز.','bad');
+}
+function handleAction(a){
+  if(!a||!roomData)return;
+  if(a.kind==='join'){
+    if(roomData.players.two)return;
+    roomData.players.two={name:cleanName(a.name),score:0};sendState();return;
+  }
+  if(!roomData.players.two)return;
+  if(a.kind==='newGame'){
+    roomData.game=a.game;sendState();return;
+  }
+  if(a.kind==='tttMove'){
+    const g=roomData.game;if(!g||g.type!=='ttt'||g.winner||g.turn!==a.slot||g.board[a.index])return;
+    g.board[a.index]=a.slot==='one'?'X':'O';
+    g.winner=winnerOf(g.board);
+    if(!g.winner)g.turn=a.slot==='one'?'two':'one';
+    if(g.winner&&g.winner!=='draw')roomData.players[g.winner].score++;
+    sendState();return;
+  }
+  if(a.kind==='rpsPick'){
+    const g=roomData.game;if(!g||g.type!=='rps'||g.result||g.choices[a.slot])return;
+    g.choices[a.slot]=a.choice;
+    if(g.choices.one&&g.choices.two){
+      const x=g.choices.one,y=g.choices.two,wins={rock:'scissors',paper:'rock',scissors:'paper'};
+      g.winner=x===y?'draw':wins[x]===y?'one':'two';
+      g.result=g.winner==='draw'?'تعادل!':(g.winner==='one'?roomData.players.one.name:roomData.players.two.name)+' فاز بالجولة!';
+      if(g.winner!=='draw')roomData.players[g.winner].score++;
+    }
+    sendState();return;
+  }
+  if(a.kind==='reset'){
+    const g=roomData.game;if(!g)return;
+    roomData.game=g.type==='ttt'?{type:'ttt',board:Array(9).fill(''),turn:'one',winner:null}:{type:'rps',choices:{},result:null,winner:null};
+    sendState();
+  }
+}
+function winnerOf(b){
+  const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  for(const [a,c,d] of lines)if(b[a]&&b[a]===b[c]&&b[a]===b[d])return b[a]==='X'?'one':'two';
+  return b.every(Boolean)?'draw':null;
+}
+function chooseGame(type){
+  if(!roomData?.players?.two){setStatus('roomStatus','خل خويك يدخل أول.');return;}
+  const game=type==='ttt'?{type,board:Array(9).fill(''),turn:'one',winner:null}:{type,choices:{},result:null,winner:null};
+  act({kind:'newGame',game});
+  show('gameArea',true);
+}
+function renderGame(g){
+  show('gameArea',true);show('tttArea',g.type==='ttt');show('rpsArea',g.type==='rps');
+  if(g.type==='ttt'){
+    $('gameStatus').textContent=g.winner?(g.winner==='draw'?'تعادل! اضغط جولة جديدة.':(g.winner===mySlot?'أنت فزت بالجولة! 🏆':'خويك فاز بالجولة!')):(g.turn===mySlot?'دورك!':'انتظر دور خصمك…');
+    const board=$('board');board.innerHTML='';
+    (g.board||Array(9).fill('')).forEach((v,i)=>{
+      const b=document.createElement('button');b.className='cell '+(v==='X'?'x':v==='O'?'o':'');b.textContent=v;
+      b.disabled=!!v||!!g.winner||g.turn!==mySlot;
+      b.onclick=()=>act({kind:'tttMove',index:i,slot:mySlot});board.appendChild(b);
+    });
+  }else{
+    const mine=g.choices?.[mySlot];
+    $('gameStatus').textContent=g.result||(!mine?'اختَر حركتك.':'تم تسجيل اختيارك — ننتظر خويك…');
+    $('rpsStatus').textContent=mine?'اختيارك تسجّل 🔒':'اختيارك مخفي عن خصمك';
+    document.querySelectorAll('[data-choice]').forEach(b=>b.disabled=!!mine||!!g.result);
+  }
+}
+function resetGame(){act({kind:'reset'});}
+async function leaveRoom(){
+  try{if(conn)conn.close();if(peer)peer.destroy();}catch{}
+  peer=null;conn=null;roomId=null;mySlot=null;roomData=null;isHost=false;
+  show('lobby',false);show('setup',true);setStatus('setupStatus','اكتب اسمك وأنشئ غرفة أو أدخل رمز خويك.');
+}
+$('createBtn').onclick=createRoom;$('joinBtn').onclick=joinRoom;
+$('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText(roomId);$('copyBtn').textContent='تم النسخ ✓'}catch{$('copyBtn').textContent='انسخ الرمز يدويًا'}};
+document.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>chooseGame(b.dataset.game));
+document.querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>act({kind:'rpsPick',choice:b.dataset.choice,slot:mySlot}));
+$('resetTtt').onclick=resetGame;$('resetRps').onclick=resetGame;$('leaveBtn').onclick=leaveRoom;
+</script>
+</body>
+</html>
